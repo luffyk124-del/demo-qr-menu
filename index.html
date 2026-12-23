@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مطعم دار الشام — المنيو الرقمي</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:#0b1220;color:#f5f1e8;padding-bottom:110px}
+.hero{position:relative;height:300px;background:url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200') center/cover}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,#0b1220,transparent)}
+.hero div{position:absolute;bottom:18px;right:20px;z-index:2}
+.hero h1{font-size:34px;color:#fff;text-shadow:0 2px 12px #000}
+.hero p{color:#f2c14e;font-size:16px}
+.badge{display:inline-block;background:#f2c14e;color:#0b1220;padding:4px 12px;border-radius:20px;font-weight:bold;font-size:13px;margin-top:8px}
+.cats{display:flex;gap:10px;overflow-x:auto;padding:16px 20px}
+.cats button{background:#16213a;color:#f5f1e8;border:1px solid #2a3a5f;padding:9px 18px;border-radius:24px;font-size:15px;cursor:pointer;white-space:nowrap}
+.cats button.active{background:#14b8a6;border-color:#14b8a6;color:#fff;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;padding:0 20px;max-width:760px;margin:auto}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:#131e36;border-radius:18px;overflow:hidden;border:1px solid #22345c}
+.card img{width:100%;height:170px;object-fit:cover}
+.card .b{padding:14px}
+.card h3{font-size:19px}
+.card p{color:#a9b6d3;font-size:14px;margin:6px 0 12px;line-height:1.6}
+.row{display:flex;justify-content:space-between;align-items:center}
+.price{color:#f2c14e;font-size:20px;font-weight:bold}
+.add{background:#14b8a6;color:#fff;border:0;padding:9px 20px;border-radius:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.bar{position:fixed;bottom:0;right:0;left:0;background:#101a30;border-top:1px solid #22345c;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.bar b{font-size:18px}
+.bar button{background:#f2c14e;color:#0b1220;border:0;padding:13px 30px;border-radius:14px;font-size:16px;font-weight:bold;cursor:pointer}
+.toast{position:fixed;top:20px;right:50%;transform:translateX(50%);background:#14b8a6;color:#fff;padding:12px 26px;border-radius:14px;font-weight:bold;display:none;z-index:9}
+footer{text-align:center;color:#7d8cab;padding:26px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="toast" id="toast">أُضيف إلى طلبك ✓</div>
+<header class="hero"><div><h1>مطعم دار الشام</h1><p>مأكولات شامية أصيلة منذ 1998</p><span class="badge">مفتوح الآن · حتى 11 مساءً</span></div></header>
+<nav class="cats" id="cats"></nav>
+<main class="grid" id="grid"></main>
+<footer>نموذج تجريبي — صمّمه محمد اليعقوبي · منيو QR بطلب مباشر من الطاولة</footer>
+<div class="bar"><b>طلبك: <span id="count">0</span> صنف · <span id="total">0</span>€</b><button onclick="order()">اطلب الآن</button></div>
+<script>
+const MENU=[
+{cat:'المشويات',name:'مشاوي مشكلة',desc:'كباب وشيش طاووق وريش مع أرز وخبز ساخن',price:18,img:'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800'},
+{cat:'المشويات',name:'شيش طاووق',desc:'قطع دجاج متبلة بالثوم والليمون مع بطاطا',price:13,img:'https://images.unsplash.com/photo-1603360946369-dc9bb6258143?w=800'},
+{cat:'المقبلات',name:'حمص بالطحينة',desc:'حمص كريمي بزيت الزيتون وحبات الحمص الكاملة',price:6,img:'https://images.unsplash.com/photo-1577805947697-89e18249d767?w=800'},
+{cat:'المقبلات',name:'فتوش',desc:'خضار طازجة وخبز محمص وسماق ودبس رمان',price:7,img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800'},
+{cat:'الأطباق الرئيسية',name:'مندي لحم',desc:'لحم ضأن طري فوق أرز مدخن بالمكسرات',price:19,img:'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?w=800'},
+{cat:'الأطباق الرئيسية',name:'شاورما عربي',desc:'شاورما دجاج مقطعة مع ثومية ومخلل وبطاطا',price:11,img:'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=800'},
+{cat:'الحلويات',name:'كنافة نابلسية',desc:'جبن عكاوي ساخن مع قطر وفستق حلبي',price:8,img:'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=800'},
+{cat:'المشروبات',name:'عصير ليمون بالنعناع',desc:'ليمون طازج مع نعناع وثلج مجروش',price:5,img:'https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=800'}];
+let count=0,total=0,active='الكل';
+const cats=['الكل',...new Set(MENU.map(m=>m.cat))];
+function render(){
+ document.getElementById('cats').innerHTML=cats.map(c=>`<button class="${c===active?'active':''}" onclick="active='${c}';render()">${c}</button>`).join('');
+ document.getElementById('grid').innerHTML=MENU.filter(m=>active==='الكل'||m.cat===active).map(m=>`
+ <article class="card"><img src="${m.img}" alt="${m.name}"><div class="b"><h3>${m.name}</h3><p>${m.desc}</p>
+ <div class="row"><span class="price">${m.price}€</span><button class="add" onclick="add(${m.price})">أضف +</button></div></div></article>`).join('');
+}
+function add(p){count++;total+=p;document.getElementById('count').textContent=count;document.getElementById('total').textContent=total;
+ const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',1300);}
+function order(){alert(count?`شكراً! طلبك ${count} صنف بقيمة ${total}€ سيصل إلى مطبخنا.`:'أضف صنفاً واحداً على الأقل أولاً.');}
+render();
+</script>
+</body>
+</html>
