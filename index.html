@@ -46,7 +46,8 @@ footer{text-align:center;color:#7d8cab;padding:26px;font-size:14px}
 <nav class="cats" id="cats"></nav>
 <main class="grid" id="grid"></main>
 <footer>نموذج تجريبي — صمّمه محمد اليعقوبي · منيو QR بطلب مباشر من الطاولة</footer>
-<div class="bar"><b>طلبك: <span id="count">0</span> صنف · <span id="total">0</span>€</b><button onclick="order()">اطلب الآن</button></div>
+<div class="bar"><b>طلبك: <span id="count">0</span> صنف · <span id="total">0</span>€</b><button onclick="openCart()">مراجعة الطلب</button></div>
+<div class="sheet" id="sheet"><div class="box"><button class="x" onclick="document.getElementById('sheet').style.display='none'">✕</button><h3>سلة الطلب</h3><div id="items"></div><input id="table" placeholder="رقم الطاولة (اختياري)" inputmode="numeric"><input id="note" placeholder="ملاحظات (اختياري)"><p id="ctotal" class="tot"></p><button class="send" onclick="order()">اطلب عبر واتساب</button></div></div>
 <script>
 const MENU=[
 {cat:'المشويات',name:'مشاوي مشكلة',desc:'كباب وشيش طاووق وريش مع أرز وخبز ساخن',price:18,img:'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&h=675&fit=crop&crop=entropy'},
@@ -57,17 +58,27 @@ const MENU=[
 {cat:'الأطباق الرئيسية',name:'شاورما عربي',desc:'شاورما دجاج مقطعة مع ثومية ومخلل وبطاطا',price:11,img:'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=900&h=675&fit=crop&crop=entropy'},
 {cat:'الحلويات',name:'كنافة نابلسية',desc:'جبن عكاوي ساخن مع قطر وفستق حلبي',price:8,img:'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=900&h=675&fit=crop&crop=entropy'},
 {cat:'المشروبات',name:'عصير ليمون بالنعناع',desc:'ليمون طازج مع نعناع وثلج مجروش',price:5,img:'https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=900&h=675&fit=crop&crop=entropy'}];
-let count=0,total=0,active='الكل';
+const CFG={name:'مطعم دار الشام',whatsapp:'31000000000',currency:'€'};let cart={},count=0,total=0,active='الكل';
 const cats=['الكل',...new Set(MENU.map(m=>m.cat))];
 function render(){
  document.getElementById('cats').innerHTML=cats.map(c=>`<button class="${c===active?'active':''}" onclick="active='${c}';render()">${c}</button>`).join('');
  document.getElementById('grid').innerHTML=MENU.filter(m=>active==='الكل'||m.cat===active).map(m=>`
  <article class="card"><img src="${m.img}" alt="${m.name}"><div class="b"><h3>${m.name}</h3><p>${m.desc}</p>
- <div class="row"><span class="price">${m.price}€</span><button class="add" onclick="add(${m.price})">أضف +</button></div></div></article>`).join('');
+ <div class="row"><span class="price">${m.price}€</span><button class="add" onclick="add('${m.name}',${m.price})">أضف +</button></div></div></article>`).join('');
 }
-function add(p){count++;total+=p;document.getElementById('count').textContent=count;document.getElementById('total').textContent=total;
- const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',1300);}
-function order(){alert(count?`شكراً! طلبك ${count} صنف بقيمة ${total}€ سيصل إلى مطبخنا.`:'أضف صنفاً واحداً على الأقل أولاً.');}
+function add(n,p){cart[n]=cart[n]||{p:p,q:0};cart[n].q++;sync();const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',1300);}
+function chg(n,d){cart[n].q+=d;if(cart[n].q<=0)delete cart[n];sync()}
+function sync(){count=0;total=0;let h='';for(let n in cart){let it=cart[n];count+=it.q;total+=it.q*it.p;h+='<div class="row"><span>'+n+'<br><small>'+it.p+CFG.currency+'</small></span><span class="qty"><button onclick="chg(\''+n+'\',-1)">−</button> '+it.q+' <button onclick="chg(\''+n+'\',1)">+</button></span><b>'+(it.q*it.p)+CFG.currency+'</b></div>'}
+document.getElementById('items').innerHTML=h||'<p style="text-align:center;color:#999">لم تضف أي صنف بعد.</p>';
+document.getElementById('ctotal').textContent='الإجمالي: '+total+CFG.currency;
+document.getElementById('count').textContent=count;document.getElementById('total').textContent=total}
+function openCart(){sync();document.getElementById('sheet').style.display='flex'}
+function order(){if(!count){alert('لم تضف أي صنف بعد.');return}
+let m='مرحباً '+CFG.name+'، أريد طلب:\n';for(let n in cart){let it=cart[n];m+='- '+n+' × '+it.q+' = '+(it.q*it.p)+CFG.currency+'\n'}
+m+='\nالإجمالي: '+total+CFG.currency;
+let tb=document.getElementById('table').value.trim();if(tb)m+='\nرقم الطاولة: '+tb;
+let nt=document.getElementById('note').value.trim();if(nt)m+='\nملاحظات: '+nt;
+window.open('https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(m),'_blank')}
 render();
 </script>
 </body>
